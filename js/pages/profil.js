@@ -2,7 +2,7 @@ import { S, tajuk, setBoot, logKeluar } from '../app.js';
 import { api } from '../api.js';
 import { $, esc, toast, ralat, sibuk, simpan, ambil, inisial } from '../ui.js';
 import { ic } from '../icons.js';
-import { statusPush, aktifkanPush, hentiPush, segerakPush, PESAN_STATUS } from '../push.js';
+import { statusPush, aktifkanPush, hentiPush, segerakPush, baikiPush, PESAN_STATUS } from '../push.js';
 
 const NAMA_MODUL = { suite: 'Admin Suite', formulari: 'Formulari', bukuoff: 'Buku Off', inventori: 'Inventori', dashboard: 'Dashboard', guttae: 'Guttae', pergerakan: 'Pergerakan Staf' };
 
@@ -43,7 +43,8 @@ export function papar(page, rest) {
       <p class="small" id="stNotis" style="margin:0 0 12px">Menyemak…</p>
       <div class="small" id="diagNotis" style="margin:0 0 12px" hidden></div>
       <div class="row"><button class="btn pri" id="bNotis" hidden>${ic('bell')} Aktifkan notifikasi</button>
-        <button class="btn" id="bUjiNotis" hidden>Hantar notis ujian</button><button class="btn ghost" id="bHentiNotis" hidden>Matikan</button></div>
+        <button class="btn" id="bUjiNotis" hidden>Hantar notis ujian</button><button class="btn" id="bBaikiNotis" hidden>Baiki notifikasi</button><button class="btn ghost" id="bHentiNotis" hidden>Matikan</button></div>
+      <p class="small muted" id="tipNotis" style="margin:10px 0 0" hidden>Notis tidak muncul? Klik <b>Baiki notifikasi</b>, kemudian <b>Hantar notis ujian</b>. Jika masih tiada, semak Tetapan telefon → Notifikasi → UPAR Suite, dan mod Fokus / Jangan Ganggu.</p>
     </section>
     <section class="card pad">
       <h3 style="margin:0 0 14px;font-size:16px">Paparan</h3>
@@ -102,7 +103,7 @@ export function papar(page, rest) {
     $('#stNotis', page).textContent = PESAN_STATUS[st] || '';
     $('#stNotis', page).style.color = st === 'aktif' ? 'var(--ok)' : st === 'disekat' ? 'var(--bad)' : '';
     $('#bNotis', page).hidden = !['tidak-aktif'].includes(st);
-    $('#bUjiNotis', page).hidden = $('#bHentiNotis', page).hidden = st !== 'aktif';
+    ['#bUjiNotis', '#bBaikiNotis', '#bHentiNotis', '#tipNotis'].forEach((x) => { $(x, page).hidden = st !== 'aktif'; });
   };
   lukisNotis();
   $('#bNotis', page).onclick = (e) => sibuk(e.currentTarget, async () => { try { await aktifkanPush(); toast('Notifikasi diaktifkan', 'ok'); } catch (err) { ralat(err); } lukisNotis(); });
@@ -116,6 +117,7 @@ export function papar(page, rest) {
       dg.innerHTML = b.map((x) => `<div class="note-box" style="margin:0 0 6px;padding:8px 10px"><b>${esc(x.peranti || 'Peranti')}${x.hos ? ' · ' + esc(x.hos) : ''}</b> — ${x.kod ? 'kod ' + esc(x.kod) + ': ' : ''}${esc(x.mesej)}</div>`).join('');
     } catch (err) { ralat(err); }
   });
+  $('#bBaikiNotis', page).onclick = (e) => sibuk(e.currentTarget, async () => { try { await baikiPush(); toast('Langganan baharu dibuat. Cuba hantar notis ujian.', 'ok'); } catch (err) { ralat(err); } lukisNotis(); });
   $('#bHentiNotis', page).onclick = (e) => sibuk(e.currentTarget, async () => { await hentiPush(); toast('Notifikasi dimatikan di peranti ini'); lukisNotis(); });
 
   const ins = window.__pasang;

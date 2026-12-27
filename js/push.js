@@ -57,16 +57,34 @@ export async function hentiPush() {
   simpan('push.daftar', '');
 }
 
+/** Buat langganan baharu (langganan lama mungkin mati walaupun kelihatan aktif). Panggil daripada klik. */
+export async function baikiPush() {
+  const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+  if (!sub) return aktifkanPush();
+  const lama = sub.endpoint, kunci = sub.options && sub.options.applicationServerKey;
+  if (!kunci) { await hentiPush(); return aktifkanPush(); }
+  await sub.unsubscribe();
+  const baru = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: kunci });
+  await daftar(baru);
+  if (baru.endpoint !== lama) { try { await api('push.henti', { endpoint: lama }, { senyap: true }); } catch (e) {} }
+  return true;
+}
+
 /** Selaraskan langganan dengan akaun yang sedang log masuk (senyap): daftar semula jika pelayan tidak
  *  mengenali peranti ini, atau sekali sehari. */
 export async function segerakPush(paksa = false) {
   try {
     if (!disokong() || Notification.permission !== 'granted') return false;
     const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
-    if (!sub) return false;
+    if (!sub) { // telefon membatalkan langganan sendiri → langgan semula jika pernah diaktifkan di sini
+      if (!Number(ambil('push.daftar') || 0)) return false;
+      const { kunci } = await api('push.kunci', {}, { senyap: true });
+      await daftar(await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keU8(kunci) }));
+      return true;
+    }
     const lama = Date.now() - Number(ambil('push.daftar') || 0) > 864e5;
-    const { peranti } = await api('push.kunci', {}, { senyap: true });
-    if (paksa || lama || !peranti) { await daftar(sub); return true; }
+    const { dikenali } = await api('push.kunci', { endpoint: sub.endpoint }, { senyap: true });
+    if (paksa || lama || !dikenali) { await daftar(sub); return true; }
   } catch (e) {}
   return false;
 }

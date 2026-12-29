@@ -3,6 +3,7 @@ import { S, tajuk, setBoot } from '../app.js';
 import { api, kemasCache } from '../api.js';
 import { $, $$, esc, toast, ralat, sibuk, dialog, sahkan, simpan, ambil, debounce, masaRingkas } from '../ui.js';
 import { ic } from '../icons.js';
+import { lBeli, segarBeli } from './perolehan.js';
 
 const BULAN = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
 const STOK = { cukup: ['Mencukupi', 'ok'], rendah: ['Stok rendah', 'warn'], habis: ['Stok habis', 'bad'], negatif: ['Stok negatif', 'bad'], belum: ['Min. belum ditetapkan', 'grey'] };
@@ -63,7 +64,7 @@ function fotoHTML(s, cls = '') {
 export async function papar(page, rest) {
   tajuk('Inventori');
   P = page;
-  V = ['ringkasan', 'transaksi', 'kiraan', 'laporan', 'urus'].includes(rest[0]) ? rest[0] : rest[0] === 'keluar' || rest[0] === 'terima' ? 'transaksi' : 'stor';
+  V = ['ringkasan', 'transaksi', 'perolehan', 'kiraan', 'laporan', 'urus'].includes(rest[0]) ? rest[0] : rest[0] === 'keluar' || rest[0] === 'terima' ? 'transaksi' : 'stor';
   if (rest[0] === 'keluar') tapisTx.jenis = 'I'; if (rest[0] === 'terima') tapisTx.jenis = 'R';
   page.innerHTML = '<div class="skel" style="height:420px;margin-top:8px"></div>';
   try { await muat(true); } catch (e) { return; }
@@ -84,10 +85,10 @@ async function muat(cache = false) {
   if (c && c.v === D.fotoV) FOTO = c.foto;
   else if (D.items.some((x) => x.foto === 'SHEET')) { try { const f = await api('inventori.foto'); FOTO = f.foto; simpan('inv.foto', f); } catch (e) { FOTO = (c && c.foto) || {}; } }
 }
-async function muatSemula() { await muat(); lukis(); }
+async function muatSemula() { segarBeli(); await muat(); lukis(); }
 
 function lukis() {
-  const tab = [['stor', 'Stor', 'box'], ['ringkasan', 'Ringkasan', 'board'], ['transaksi', 'Transaksi', 'history'], D.boleh.kiraan && ['kiraan', 'Kiraan stok', 'list'], ['laporan', 'Laporan', 'log'], D.boleh.urus && ['urus', 'Urus', 'cog']].filter(Boolean);
+  const tab = [['stor', 'Stor', 'box'], ['ringkasan', 'Ringkasan', 'board'], ['transaksi', 'Transaksi', 'history'], ['perolehan', 'Perolehan', 'log'], D.boleh.kiraan && ['kiraan', 'Kiraan stok', 'list'], ['laporan', 'Laporan', 'log'], D.boleh.urus && ['urus', 'Urus', 'cog']].filter(Boolean);
   P.innerHTML = `<div class="inv-top">
       <div class="tabs inv-tabs">${tab.map(([k, n]) => `<button class="${V === k ? 'on' : ''}" data-v="${k}">${n}</button>`).join('')}</div>
       <span class="spacer"></span>
@@ -106,7 +107,7 @@ function lukis() {
   $('[data-simpankat]', P).onclick = (e) => sibuk(e.currentTarget, async () => {
     try { const me = await api('teras.profil', { emel: S.me.emel, pilihan: { kategoriInventori: kat } }); setBoot({ ...S.boot, me }); toast('Pilihan kategori disimpan', 'ok'); } catch (err) { ralat(err); }
   });
-  ({ stor: lStor, ringkasan: lRingkasan, transaksi: lTx, kiraan: lKiraan, laporan: lLaporan, urus: lUrus })[V]($('#invV', P));
+  ({ stor: lStor, ringkasan: lRingkasan, transaksi: lTx, perolehan: (el) => lBeli(el, { D, dlmKat, fq, butiranItem, borangTx, cetakJadual, excelLap }), kiraan: lKiraan, laporan: lLaporan, urus: lUrus })[V]($('#invV', P));
   lukisBakul();
 }
 
@@ -280,6 +281,7 @@ async function butiranItem(kod, tahun) {
     <dl class="kv" style="margin-top:12px"><dt>Kod</dt><dd>${esc(s.kod)}</dd>${s.kodHospital ? `<dt>Kod Hospital</dt><dd>${esc(s.kodHospital)}</dd>` : ''}<dt>Lokasi</dt><dd>${esc(s.lokasi || '—')}</dd>
       <dt>Paras minimum</dt><dd>${s.effMin == null ? '—' : esc(fq(s.effMin, s))} <small class="muted">${s.min != null ? '(manual)' : s.minAuto != null ? '(automatik)' : ''}</small> ${D.boleh.ubahMin ? '<button class="btn sm ghost" data-min>Ubah</button>' : ''}</dd>
       <dt>Purata guna</dt><dd>${s.purata ? esc(fq(Math.round(s.purata), s)) + ' / bulan' : '—'}${s.lvMenokok != null ? ` <small class="muted">· menokok ${esc(fq(s.lvMenokok, s))} · maks ${esc(fq(s.lvMaks, s))}</small>` : ''}</dd>
+      ${(s0.pesanan || []).map((p) => `<dt>Dalam pesanan</dt><dd>${esc(fq(p.baki, s))}${p.noPO ? ` <small class="muted">· PO ${esc(p.noPO)}</small>` : ''}${p.eta ? ` <small class="muted">· ETA ${esc(dmy(p.eta))}</small>` : ''}</dd>`).join('')}
       ${s.lupus12 ? `<dt>Dilupus (12 bln)</dt><dd>${esc(fq(s.lupus12, s))}</dd>` : ''}${s.catatan ? `<dt>Catatan</dt><dd>${esc(s.catatan)}</dd>` : ''}</dl></div></div>
     ${s.tidakPadan > 0 ? `<div class="note-box">${esc(fq(s.tidakPadan, s))} pengeluaran lama tidak sepadan dengan kelompok dan diagih ikut FEFO. Baki keseluruhan tidak terjejas.</div>` : ''}
     ${s.kurang > 0 ? `<div class="note-box" style="background:var(--bad-soft);color:var(--bad)">Baki negatif: pengeluaran melebihi penerimaan sebanyak ${esc(fq(s.kurang, s))}. Perlu semakan.</div>` : ''}
@@ -406,6 +408,7 @@ function borangTx(J, kod, o = {}) {
       <label class="field"><span>${J === 'R' ? 'Tarikh luput' : 'Kelompok'}</span>${J === 'R' ? '<input class="in" type="date" name="luput">' : '<select class="in" name="luput"><option value="">Auto (FEFO — luput terawal dahulu)</option></select>'}</label>
       ${J === 'R' ? `<div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px"><label class="field"><span>Pembekal</span><input class="in" name="pembekal" list="dlPem" maxlength="120"><datalist id="dlPem">${D.pembekal.map((p) => `<option value="${esc(p.nilai)}">`).join('')}</datalist></label>
         <label class="field"><span>No. DO / rujukan</span><input class="in" name="noDO" maxlength="60"></label></div>` : ''}
+      ${J === 'R' ? '<label class="field" data-po hidden><span>Untuk pesanan</span><select class="in" name="pesanan"></select><small>Pesanan dikemas kini sendiri bila penerimaan disimpan.</small></label>' : ''}
       <label class="field"><span>${lupus ? 'Sebab pelupusan *' : 'Catatan'}</span><input class="in" name="catatan" maxlength="300" placeholder="${J === 'R' ? 'pilihan' : lupus ? 'cth Telah luput / pek rosak / tercemar' : 'cth Sesi TPN / wad'}" ${lupus ? 'required' : ''}></label></form>`,
     kaki: `<button class="btn" data-tutup>Batal</button><button class="btn ${lupus ? 'bad' : 'pri'}" data-ok>${lupus ? 'Lupuskan' : 'Simpan'}</button>`
   });
@@ -417,10 +420,23 @@ function borangTx(J, kod, o = {}) {
     f.u.innerHTML = s && s.isiPek > 1 ? `<option value="pek">${esc(s.unitPek)}</option><option value="asas">${esc(s.unit)}</option>` : '';
     if (s && s.isiPek <= 1) $('#qInfo', d).textContent = s.unit;
     if (J === 'I') f.luput.innerHTML = '<option value="">Auto (FEFO — luput terawal dahulu)</option>' + (s ? s.kelompok.filter((b) => b.baki > 0).map((b) => `<option value="${esc(b.luput)}" ${o.kelompok === b.luput ? 'selected' : ''}>${b.luput ? dmy(b.luput) : 'Tiada tarikh luput'} · baki ${esc(fq(b.baki, s))}${b.status === 'luput' ? ' (TELAH LUPUT)' : ''}</option>`).join('') : '');
+    if (J === 'R') { // pesanan yang sedang ditunggu bagi item ini (yang terawal dipilih sendiri)
+      const L = (s && s.pesanan) || [], dulu = f.pesanan.dataset.kod === (s ? s.kod : '') ? f.pesanan.value : null;
+      if (dulu === null) {
+        f.pesanan.dataset.kod = s ? s.kod : '';
+        f.pesanan.innerHTML = L.map((p) => `<option value="${esc(p.id)}">${p.noPO ? 'PO ' + esc(p.noPO) : 'Dipesan ' + dmy(p.tarikhPesan)} · baki ${esc(fq(p.baki, s))}</option>`).join('') + '<option value="">Bukan daripada pesanan</option>';
+        f.pesanan.value = o.pesanan && L.some((p) => p.id === o.pesanan) ? o.pesanan : L.length ? L[0].id : '';
+        pesananDipilih();
+      }
+      $('[data-po]', d).hidden = !L.length;
+    }
     infoQ();
   };
+  const pesananDipilih = () => { const s = itemOf(kodDari(f.item.value)), p = s && (s.pesanan || []).find((x) => x.id === f.pesanan.value); if (p && p.pembekal && !f.pembekal.value) f.pembekal.value = p.pembekal; };
+  if (J === 'R') f.pesanan.onchange = pesananDipilih;
   const infoQ = () => { const s = itemOf(kodDari(f.item.value)); if (s && s.isiPek > 1) $('#qInfo', d).textContent = f.qty.value ? `= ${(f.u.value === 'pek' ? f.qty.value * s.isiPek : f.qty.value)} ${s.unit}` : `1 ${s.unitPek} = ${s.isiPek} ${s.unit}`; };
   f.item.oninput = kemas; f.qty.oninput = infoQ; f.u.onchange = infoQ; kemas();
+  if (o.pesanan) { const s = itemOf(kod), p = s && (s.pesanan || []).find((x) => x.id === o.pesanan); if (p) { const pek = s.isiPek > 1 && p.baki % s.isiPek === 0; if (s.isiPek > 1) f.u.value = pek ? 'pek' : 'asas'; f.qty.value = pek ? p.baki / s.isiPek : p.baki; infoQ(); } }
   if (lupus && o.kelompok !== undefined) { const s = itemOf(kod), b = s && s.kelompok.find((x) => x.luput === o.kelompok); if (b) { f.u.value = 'asas'; f.qty.value = b.baki; f.catatan.value = b.status === 'luput' ? 'Telah luput' : 'Hampir luput'; infoQ(); } }
   $('[data-imbas]', d).onclick = () => imbas((k) => { f.item.value = `${k} — ${itemOf(k).desk}`; kemas(); f.qty.focus(); });
   if (!kod) f.item.focus(); else f.qty.focus();
@@ -430,8 +446,9 @@ function borangTx(J, kod, o = {}) {
     if (lupus && f.catatan.value.trim().length < 3) return toast('Nyatakan sebab pelupusan', 'bad');
     try {
       const r = await api('inventori.tambahTx', { jenis: J, jenisTx: lupus ? 'LUPUS' : 'GUNA', kod: k, tarikh: f.tarikh.value, kuantiti: f.qty.value, dalamPek: !f.u.hidden && f.u.value === 'pek',
-        luput: f.luput.value, catatan: f.catatan.value.trim(), pembekal: f.pembekal ? f.pembekal.value.trim() : '', noDO: f.noDO ? f.noDO.value.trim() : '', reqId: rid });
-      d.close(); toast(`${J === 'R' ? 'Diterima' : lupus ? 'Dilupuskan' : 'Dikeluarkan'} ${r.q} · baki ${r.bakiQ}`, 'ok'); await muatSemula();
+        luput: f.luput.value, catatan: f.catatan.value.trim(), pembekal: f.pembekal ? f.pembekal.value.trim() : '', noDO: f.noDO ? f.noDO.value.trim() : '', pesananId: f.pesanan ? f.pesanan.value : '', reqId: rid });
+      segarBeli();
+      d.close(); toast(`${J === 'R' ? 'Diterima' : lupus ? 'Dilupuskan' : 'Dikeluarkan'} ${r.q} · baki ${r.bakiQ}${r.pesananBaki === 0 ? ' · pesanan selesai' : r.pesananBaki ? ` · baki pesanan ${fq(r.pesananBaki, itemOf(k))}` : ''}`, 'ok'); await muatSemula();
     } catch (err) { ralat(err); }
   });
 }

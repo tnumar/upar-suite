@@ -25,7 +25,7 @@ export function bilaAuthGagal(fn) { onAuthGagal = fn; }
 const SEGAR_MS = 30000;
 /* Pembilang tulis: naik bagi setiap panggilan bukan-baca. Data baca yang dimulakan SEBELUM tulisan terkini
  * adalah basi dan tidak boleh menimpa hasil tulisan itu (perlumbaan "muat lama tiba selepas simpan"). */
-const BACA = /\.(data|ringkasan|staf|tetapan|senarai|motivasi|templat|peranti|audit|semua|foto|cuti|laporan|bootstrap|gambar|versi|tx|item|kiraan)$/;
+const BACA = /\.(data|ringkasan|staf|tetapan|senarai|motivasi|templat|peranti|audit|semua|foto|cuti|laporan|bootstrap|gambar|versi|tx|item|kiraan|beli)$/;
 let tulisKe = 0;
 export const versiTulis = () => tulisKe;
 const segarPada = {};

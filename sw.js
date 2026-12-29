@@ -3,11 +3,11 @@
 self.window = self; // config.js menulis window.UPAR_CONFIG
 try { importScripts('config.js'); } catch (e) {}
 const URL_API = (self.UPAR_CONFIG && self.UPAR_CONFIG.API_URL) || '/api';
-const VERSI = 'upar-v1.9.0';
+const VERSI = 'upar-v1.10.0';
 const RANGKA = [
   './', 'index.html', 'config.js', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/api.js', 'js/ui.js', 'js/push.js', 'js/art.js', 'js/icons.js',
-  'js/pages/login.js', 'js/pages/home.js', 'js/pages/formulari.js', 'js/pages/admin.js', 'js/pages/profil.js', 'js/pages/pergerakan.js', 'js/pages/bukuoff.js', 'js/pages/inventori.js', 'js/pages/dashboard.js', 'js/pages/guttae.js', 'js/pages/kiosk.js', 'js/pages/soon.js', 'js/pages/uat.js', 'js/uat-senario.js', 'js/pages/penambahbaikan.js',
+  'js/pages/login.js', 'js/pages/home.js', 'js/pages/formulari.js', 'js/pages/admin.js', 'js/pages/profil.js', 'js/pages/pergerakan.js', 'js/pages/bukuoff.js', 'js/pages/inventori.js', 'js/pages/perolehan.js', 'js/pages/dashboard.js', 'js/pages/guttae.js', 'js/pages/kiosk.js', 'js/pages/soon.js', 'js/pages/uat.js', 'js/uat-senario.js', 'js/pages/penambahbaikan.js',
   'assets/logo.svg', 'assets/logo-usm.jpg', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/maskable-192.png', 'assets/icons/favicon-32.png'
 ];
 
